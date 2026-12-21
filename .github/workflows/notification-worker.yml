@@ -18,8 +18,10 @@ jobs:
           BACKEND_URL: ${{ vars.RENDER_BACKEND_URL }}
           WORKER_SECRET: ${{ secrets.NOTIFICATION_WORKER_SECRET }}
         run: |
-          test -n "$BACKEND_URL" || { echo '::error::Set RENDER_BACKEND_URL repository variable'; exit 1; }
-          test "${#WORKER_SECRET}" -ge 32 || { echo '::error::Set NOTIFICATION_WORKER_SECRET in Render and Actions'; exit 1; }
+          if [[ "$BACKEND_URL" != https://* ]] || [ "${#WORKER_SECRET}" -lt 32 ]; then
+            echo '::notice::Notification worker is not configured. Set the RENDER_BACKEND_URL repository variable and matching NOTIFICATION_WORKER_SECRET in Render and Actions; skipping this run.'
+            exit 0
+          fi
           curl --fail-with-body --silent --show-error --max-time 240 --output worker-result.json \
             --request POST --header "X-Worker-Secret: $WORKER_SECRET" \
             --header 'Content-Type: application/json' --data '{}' \
